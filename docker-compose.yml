@@ -1,29 +1,28 @@
-version: '3.8'
-
 services:
-  web-server:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+
+  server:
     build: ./server
-    restart: always
+    restart: unless-stopped
+    env_file: ./server/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/chat
     ports:
       - "8080:8080"
-    volumes:
-      - ./server:/app
-    command: bash -c "cd /app && npm install -g nodemon && npm install && nodemon server.js"
-  
-  # mobile-client:
-  #   build: ./mobile
-  #   depends_on:
-  #     - "web-server"
-  #   volumes:
-  #     - ./mobile:/mobile-app
-  
-  web-client:
+    depends_on:
+      - mongo
+
+  client:
     build: ./client
-    restart: always
+    restart: unless-stopped
     ports:
-      - "8081:8080"
-    depends_on: 
-      - "web-server"
-    volumes:
-      - ./client:/app
-    command: bash -c "cd /app && npm install && npm start"
+      - "8081:80"
+    depends_on:
+      - server
+
+volumes:
+  mongo-data:

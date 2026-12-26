@@ -1,3 +1,8 @@
-FROM node:15.8.0-alpine3.10
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
 EXPOSE 8080
-RUN apk update && apk add bash
+USER node
+CMD ["node", "server.js"]
