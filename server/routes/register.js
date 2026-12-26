@@ -1,29 +1,34 @@
 import express from 'express';
-import User from '../model/database_schema.js';
 import bcrypt from 'bcrypt';
+import User from '../model/database_schema.js';
 
 const router = express.Router();
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 router.post('/', async (req, res) => {
-  const { email, mdp } = req.body;
+  const { nom, prenom, email, mdp } = req.body ?? {};
+  if (![nom, prenom, email, mdp].every((v) => typeof v === 'string' && v.trim())) {
+    return res.status(400).json({ message: 'Tous les champs sont requis.' });
+  }
+  if (!EMAIL.test(email.trim())) {
+    return res.status(400).json({ message: 'Adresse e-mail invalide.' });
+  }
+  // bcrypt ignore ce qui dépasse 72 octets.
+  if (mdp.length < 8 || Buffer.byteLength(mdp) > 72) {
+    return res.status(400).json({ message: 'Le mot de passe doit contenir de 8 à 72 caractères.' });
+  }
+
   try {
-    const userExists = await User.findOne({ email });
-    if (userExists) {
+    const user = await User.create({
+      nom: nom.trim(), prenom: prenom.trim(), email: email.trim(), mdp: await bcrypt.hash(mdp, 10),
+    });
+    res.status(201).json({ message: 'Utilisateur inscrit avec succès', user: { id: user._id, email: user.email } });
+  } catch (err) {
+    if (err.code === 11000) {
       return res.status(409).json({ message: 'Cette adresse e-mail est déjà utilisée.' });
     }
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(mdp, salt);
-    const newUser = new User({
-      ...req.body,
-      mdp: hashedPassword,
-    });
-    const savedUser = await newUser.save();
-    res.status(201).json({ message: 'Utilisateur inscrit avec succès', data: savedUser });
-  } catch (error) {
-    console.error('Erreur lors de l\'inscription:', error);
-    res.status(500).json({ message: 'Erreur lors de l\'inscription', error: error.message });
+    throw err;
   }
 });
 
 export default router;
-

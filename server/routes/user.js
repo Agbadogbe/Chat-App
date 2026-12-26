@@ -4,13 +4,9 @@ import User from '../model/database_schema.js';
 const router = express.Router();
 
 router.get('/profile', async (req, res) => {
-  const userId = req.session.userId;
-  try {
-    const user = await User.findById(userId);
-    res.json({ nom: user.nom, prenom: user.prenom, email: user.email });
-  } catch (error) {
-    res.status(500).json({ message: "Erreur lors de la récupération des informations de l'utilisateur", error: error.message });
-  }
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(404).json({ message: 'Compte introuvable.' });
+  res.json({ nom: user.nom, prenom: user.prenom, email: user.email });
 });
 
 export default router;

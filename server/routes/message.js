@@ -1,25 +1,15 @@
 import express from 'express';
 import Message from '../model/Message.js';
+import { cleanRoom } from '../chat.js';
 
 const router = express.Router();
 
-router.post('/send', async (req, res) => {
-  try {
-    const newMessage = new Message(req.body);
-    await newMessage.save();
-    res.status(201).send('Message sent');
-  } catch (error) {
-    res.status(500).send(error);
-  }
-});
-
+// Les cent derniers messages d'un salon, du plus ancien au plus récent.
 router.get('/:room', async (req, res) => {
-  try {
-    const messages = await Message.find({ room: req.params.room });
-    res.status(200).json(messages);
-  } catch (error) {
-    res.status(500).send(error);
-  }
+  const room = cleanRoom(req.params.room);
+  if (!room) return res.status(400).json({ message: 'Salon invalide.' });
+  const messages = await Message.find({ room }).sort({ _id: -1 }).limit(100);
+  res.json(messages.reverse());
 });
 
 export default router;
