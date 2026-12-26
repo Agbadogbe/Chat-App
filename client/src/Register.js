@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import Axios from 'axios';
+import { post } from './session';
 import './Register.css';
 
 function Register() {
@@ -22,21 +22,12 @@ function Register() {
       return;
     }
     if (nom && prenom && email && password) {
-      Axios.post(`http://localhost:8080/register`, { nom, prenom, email, mdp: password })
-        .then((response) => {
-          if (response.status === 201) {
-            showAlert('Utilisateur enregistré avec succès: ' + email, 'success');
-            navigate('/login');
-          } else {
-            showAlert('Erreur avec la réponse de la requête d\'enregistrement.');
-          }
+      post('/register', { nom, prenom, email, mdp: password })
+        .then(() => {
+          showAlert('Utilisateur enregistré avec succès: ' + email, 'success');
+          navigate('/login');
         })
-        .catch((error) => {
-          const errorMessage = error.response && error.response.data && error.response.data.message
-            ? error.response.data.message
-            : 'Erreur lors de l\'enregistrement. Veuillez réessayer.';
-          showAlert(errorMessage);
-        });
+        .catch((error) => showAlert(error.message));
     } else {
       showAlert('Veuillez remplir tous les champs.');
     }

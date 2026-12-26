@@ -52,6 +52,11 @@
   margin-bottom: 10px;
 }
 
+.message strong {
+  color: #1c2430;
+  font-size: 13px;
+}
+
 .message-sent {
   align-items: flex-end;
 }

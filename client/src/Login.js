@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Axios from 'axios';
+import { post, saveSession } from './session';
 import './Login.css';
 
 function Login() {
@@ -10,16 +10,12 @@ function Login() {
 
   const login = () => {
     if (email && password) {
-      Axios.post('http://localhost:8080/login', { email, mdp: password })
-        .then(response => {
-          console.log("Connexion réussie: " + email);
-        
+      post('/login', { email, mdp: password })
+        .then(({ token, user }) => {
+          saveSession({ token, user });
           navigate("/chat");
         })
-        .catch(error => {
-          const errorMsg = error.response?.data?.message || "Could not log in. Please check your credentials and try again.";
-          alert(errorMsg);
-        });
+        .catch(error => alert(error.message));
     } else {
       alert("Please enter both email and password.");
     }
